@@ -98,16 +98,10 @@ export default function MoreScreen() {
 
     // Promise.all 대신 Promise.allSettled 사용:
     // 운세 API가 실패해도 뉴스는 표시되고, 뉴스가 실패해도 운세는 표시된다.
-    const [fortuneResult, newsResult] = await Promise.allSettled([
-      fetchFortune("general"),
-      fetchNews("오늘 뉴스", 10),
-    ]);
+    // more.tsx는 탭에서 숨겨짐 — 운세는 fortune.tsx로 이전됨
+    setFortuneError("운세 탭을 이용하세요.");
 
-    if (fortuneResult.status === "fulfilled") {
-      setFortune(fortuneResult.value);
-    } else {
-      setFortuneError(fortuneResult.reason instanceof Error ? fortuneResult.reason.message : "운세를 불러오지 못했습니다.");
-    }
+    const [newsResult] = await Promise.allSettled([fetchNews("오늘 뉴스", 10)]);
 
     if (newsResult.status === "fulfilled") {
       setNews(newsResult.value.items);
