@@ -132,9 +132,11 @@ haru/
 cd backend
 uv sync                      # 의존성 설치 (uv.lock 기준)
 cp .env.example .env         # 키 입력
-uv run uvicorn main:app --reload --port 8000
+uv run uvicorn main:app --reload --host 0.0.0.0 --port 8000
 ```
-- API 문서: http://localhost:8000/docs
+- `--host 0.0.0.0`은 같은 와이파이의 휴대폰(개발 빌드)이 PC의 서버에 접속할 수 있게 하려는 설정입니다. PC에서만 쓸 거라면 빼도 됩니다.
+- API 문서(Swagger)는 보안상 기본으로 꺼져 있습니다. `.env`에 `ENABLE_DOCS=true`를 넣으면 http://localhost:8000/docs 에서 볼 수 있습니다.
+- 운영 서버는 https://haru-api.duckdns.org 이며, 운영 서버의 API 문서는 공개하지 않습니다.
 
 `.env`에 필요한 값
 
@@ -145,6 +147,7 @@ uv run uvicorn main:app --reload --port 8000
 | `ANTHROPIC_API_KEY` | 오늘의 운세 생성 |
 | `HOLIDAY_API_KEY` | 한국천문연구원 특일 정보(공휴일) — 없으면 공휴일 표시만 생략 |
 | `WEATHER_CACHE_TTL` | 날씨 캐시 시간(초), 선택 |
+| `ENABLE_DOCS` | `true`면 `/docs` API 문서를 켭니다. 로컬 개발 때만, 선택 |
 
 ### 프론트엔드
 ```bash
@@ -154,7 +157,8 @@ cp .env.local.example .env.local   # Google 로그인 클라이언트 ID 입력
 npx expo run:android               # 또는 npx expo run:ios (macOS)
 ```
 - 네이티브 모듈을 쓰는 bare workflow라 Expo Go 대신 개발 빌드로 실행합니다.
-- 앱이 호출하는 백엔드 주소는 `src/api/*.ts`의 `API_BASE`에 있습니다.
+- 앱이 호출하는 백엔드 주소는 `src/api/*.ts`의 `API_BASE`에 있으며, 기본값은 운영 서버(`https://haru-api.duckdns.org`)입니다.
+  로컬 백엔드로 테스트하려면 각 파일의 `API_BASE`를 `http://<PC의 내부 IP>:8000`으로 바꿉니다(예: `http://192.168.0.10:8000`, `localhost`는 휴대폰 자신을 가리키므로 쓰지 않습니다). 이 변경은 커밋하지 않습니다.
 
 ### 품질 검사
 ```bash
