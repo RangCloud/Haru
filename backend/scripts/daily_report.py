@@ -2,7 +2,7 @@
 """
 하루 서버 일일 보고 — Discord 웹훅으로 전송
 
-매일 오전 10시(한국 시간)에 cron이 실행한다. 서버 자원, 하루 서비스 상태,
+매일 오전 10시(한국 시간)에 cron이 실행한다. 서버 자원, 하루 서비스 상태, HTTPS 인증서 남은 기간,
 어제 하루 동안의 API 요청 수, 운세 AI 실제 호출 수를 모아 Discord 채널에 한 번 보낸다.
 
 설계 원칙
@@ -29,6 +29,8 @@ import json
 import os
 import re
 import shutil
+import socket
+import ssl
 import subprocess
 import sys
 import urllib.error
@@ -51,6 +53,12 @@ FORTUNE_REPORT_MARK = "FORTUNE_REPORT"            # fortune.py가 부적절한 �
 # 경고를 붙일 기준 — 넘으면 메시지 맨 위에 ⚠ 줄로 올린다
 DISK_WARN_PERCENT = 85
 MEMORY_WARN_PERCENT = 90
+
+# ── HTTPS 인증서 ──
+# 2026-12-07 인증서가 만료돼 앱의 날씨·뉴스·운세가 모두 멈췄는데, 서버(uvicorn)는 정상이라 아무 경고도 없었다.
+# 자동 갱신은 만료 30일 전부터 시도하므로, 14일 미만으로 남았다면 갱신이 2주 넘게 실패하고 있다는 뜻이다.
+CERT_DOMAIN = "haru-api.duckdns.org"
+CERT_WARN_DAYS = 14
 
 # uvicorn 접속 기록 한 줄: INFO:     127.0.0.1:5123 - "GET /api/weather?lat=.. HTTP/1.0" 200 OK
 # 경로의 두 마디까지(/api/weather, /api/fortune/report)와 상태 코드만 꺼내고, 물음표 뒤(좌표·생년월일)는 버린다.
@@ -189,6 +197,32 @@ def uptime_text(active_since: str, now: datetime) -> str:
     return f"{minutes}분"
 
 
+def cert_expiry(domain: str = CERT_DOMAIN, address: str = "127.0.0.1", port: int = 443) -> datetime:
+    """
+    nginx가 지금 실제로 내보내는 인증서의 만료 시각(UTC)을 돌려준다.
+
+    왜 인증서 파일(/etc/letsencrypt/...)이 아니라 접속해서 확인하나
+    - 그 폴더는 root만 읽을 수 있는데, 이 보고는 ubuntu 계정 cron으로 돈다.
+    - 갱신은 됐는데 nginx를 reload하지 않으면 파일은 새것이어도 앱은 옛 인증서를 받는다.
+      앱이 보는 것과 같은 것을 확인해야 의미가 있다.
+
+    왜 127.0.0.1로 붙나
+    - 서버 안에서 자기 공인 IP로 나갔다 들어오는 접속은 클라우드 네트워크 구성에 따라 막힐 수 있다.
+      nginx는 같은 기계의 443번에 있으므로 바로 붙고, 도메인 이름은 SNI(server_hostname)로 넘겨
+      그 도메인용 인증서를 받는다.
+
+    검증을 켠 채로 접속하므로 만료·이름 불일치·체인 오류면 ssl.SSLCertVerificationError가 난다.
+    앱(iOS·Android)도 똑같이 거부하는 상태이므로 호출하는 쪽에서 그대로 경고로 바꾼다.
+    """
+    context = ssl.create_default_context()
+    # 괄호로 묶는 with 문은 Python 3.10부터라, 서버 기본 python3 버전과 무관하게 돌도록 중첩으로 둔다
+    with socket.create_connection((address, port), timeout=10) as sock:  # noqa: SIM117
+        with context.wrap_socket(sock, server_hostname=domain) as tls:
+            cert = tls.getpeercert()
+    # notAfter 예: 'Mar 10 13:35:36 2027 GMT' → 표준 함수로 epoch 초로 바꾼다
+    return datetime.fromtimestamp(ssl.cert_time_to_seconds(cert["notAfter"]), UTC)
+
+
 def build_message(now: datetime) -> str:
     """Discord에 보낼 본문을 만든다. 항목별로 실패해도 나머지는 채운다."""
     start, end = yesterday_range(now)
@@ -244,6 +278,31 @@ def build_message(now: datetime) -> str:
         if stats["startups"] >= 5:
             warnings.append(f"어제 서버가 {stats['startups']}번 다시 켜졌습니다. 로그 확인이 필요합니다.")
     sections.append("**하루 서버**\n```\n" + "\n".join(lines) + "\n```")
+
+    # ── HTTPS 인증서 ──
+    try:
+        expires = cert_expiry()
+        # 남은 '일'은 내림으로 센다 — 13.9일 남았으면 13일로 보여 경고 기준을 넘기지 않게 한다
+        days_left = (expires - now).days
+        line = f"남은 기간  {days_left}일 (만료 {expires.astimezone(KST):%Y-%m-%d %H:%M} KST)"
+        if days_left < CERT_WARN_DAYS:
+            warnings.append(
+                f"HTTPS 인증서가 {days_left}일 뒤 만료됩니다. 자동 갱신이 실패하고 있을 수 있습니다. "
+                "확인: sudo certbot renew --dry-run"
+            )
+    except ssl.SSLCertVerificationError as e:
+        # 이미 만료됐거나 인증서가 잘못된 상태 — 앱의 날씨·뉴스·운세가 모두 멈춘다
+        reason = e.verify_message or "검증 실패"
+        line = f"검증 실패  {reason}"
+        warnings.append(
+            f"HTTPS 인증서 검증 실패({reason}) — 앱이 서버에 접속하지 못합니다. "
+            "즉시 확인: sudo certbot renew 후 sudo systemctl reload nginx"
+        )
+    except (OSError, ValueError, KeyError) as e:
+        # 443번에 아무도 없으면(nginx 중지 등) 여기로 온다. 이것도 앱 전체 장애라 경고로 올린다.
+        line = f"확인 불가  ({type(e).__name__})"
+        warnings.append("HTTPS 인증서를 확인하지 못했습니다. nginx가 켜져 있는지 확인하세요: systemctl status nginx")
+    sections.append("**HTTPS 인증서**\n```\n" + line + "\n```")
 
     # ── API 사용량 ──
     if stats is None:
