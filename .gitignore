@@ -12,7 +12,13 @@ frontend/web-build/
 frontend/expo-env.d.ts
 
 # ── 환경 변수 (민감 정보 — 절대 커밋 금지) ───────────────────
-frontend/.env*.local
+# 위치·이름이 달라도(.env, .env.production, .env.local 등) 모두 막고, 형식 예시 파일만 허용한다.
+.env
+.env.*
+**/.env
+**/.env.*
+!**/.env.example
+!**/.env.local.example
 
 # ── Expo / EAS 네이티브 파일 ──────────────────────────────────
 # bare workflow 전환 후 android/, ios/ 는 커밋 대상.
@@ -31,6 +37,10 @@ frontend/ios/Pods/
 *.key
 *.mobileprovision
 *.pem
+*.keystore
+# 서비스 계정·스토어 제출용 인증 파일 (구글 플레이 서비스 계정 JSON 등)
+*service-account*.json
+credentials.json
 
 # ── IDE / 에디터 설정 ─────────────────────────────────────────
 # Claude Code 프로젝트 설정 — 개인 IDE 설정이므로 저장소 제외
