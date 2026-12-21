@@ -19,6 +19,7 @@ import {
   TextInput as RNTextInput,
   StyleSheet,
   type StyleProp,
+  type TextInputInstance,
   type TextInputProps,
   type TextProps,
   type TextStyle,
@@ -57,7 +58,8 @@ export function Text({ style, maxScale, ...rest }: AppTextProps) {
   return <RNText {...rest} style={scaled ? [style, scaled] : style} />;
 }
 
-export const TextInput = forwardRef<RNTextInput, TextInputProps>(function TextInput({ style, ...rest }, ref) {
+// RN 0.88부터 TextInput은 함수형 컴포넌트라 ref 타입은 TextInputInstance로 적는다
+export const TextInput = forwardRef<TextInputInstance, TextInputProps>(function TextInput({ style, ...rest }, ref) {
   const scaled = scaledStyle(style, useFontScale());
   return <RNTextInput ref={ref} {...rest} style={scaled ? [style, scaled] : style} />;
 });

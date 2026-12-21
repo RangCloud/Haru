@@ -13,7 +13,7 @@
  * iOS는 로그인 창이 복귀 주소를 직접 처리해 앱으로 주소가 들어오지 않으므로 이 화면이 열리지 않는다.
  */
 
-import { router } from "expo-router";
+import { useRouter } from "expo-router";
 import { useEffect } from "react";
 import { ActivityIndicator, StyleSheet, View } from "react-native";
 
@@ -22,13 +22,15 @@ import { useColorScheme } from "@/hooks/use-color-scheme";
 
 export default function GoogleOAuthRedirectScreen() {
   const colors = Colors[useColorScheme() ?? "light"];
+  // SDK 58: 화면이 열리자마자 이동하므로 모듈 단위 router 대신 useRouter()를 쓴다(라우터 준비 전 호출 예외 방지)
+  const router = useRouter();
 
   useEffect(() => {
     // 보통은 로그인 화면 위에 쌓여 열리므로 한 칸 뒤로 가면 로그인 화면이다.
     // 앱이 완전히 꺼졌다가 이 주소로 켜진 경우에는 돌아갈 화면이 없으므로 처음 화면으로 보낸다.
     if (router.canGoBack()) router.back();
     else router.replace("/");
-  }, []);
+  }, [router]);
 
   // 아주 잠깐 보이는 화면 — 빈 흰 화면 대신 진행 중임을 알린다
   return (

@@ -77,7 +77,8 @@ export async function writeWidgetData(data: WidgetData): Promise<void> {
           .appleSharedContainers?.[IOS_APP_GROUP];
       if (container) {
         const file = new EFSFile(container as string, "widget_data.json");
-        file.write(json);
+        // SDK 58부터 File.write()는 비동기(Promise). 기다려야 실패를 아래 catch가 받아 폴백으로 넘어간다.
+        await file.write(json);
         return;
       }
     } catch {

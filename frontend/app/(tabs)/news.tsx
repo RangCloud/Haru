@@ -21,6 +21,7 @@ import {
   type GestureResponderEvent,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
+  type ScrollViewInstance,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -210,7 +211,8 @@ export default function NewsScreen() {
   });
 
   // 스와이프로 카테고리가 바뀌면 선택된 칩이 화면 밖에 있을 수 있다 — 칩 줄을 그 칩 위치로 옮긴다
-  const chipScrollRef = useRef<ScrollView>(null);
+  // RN 0.88부터 ScrollView는 함수형 컴포넌트라 ref 타입은 ScrollViewInstance로 적는다
+  const chipScrollRef = useRef<ScrollViewInstance>(null);
   const chipX = useRef<Partial<Record<NewsCategory, number>>>({});
   useEffect(() => {
     const x = chipX.current[category];

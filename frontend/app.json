@@ -97,7 +97,8 @@
             "compileSdkVersion": 36,
             "targetSdkVersion": 36,
             "minSdkVersion": 24,
-            "kotlinVersion": "2.1.21"
+            "kotlinVersion": "2.1.21",
+            "extraProguardRules": "-keep class com.rangcloud.haru.** { *; }"
           }
         }
       ],

@@ -6,7 +6,7 @@ import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 // 그래서 순수 SF Symbols 이름 타입(SFSymbol)을 키로 쓴다.
 import { type SFSymbol, SymbolWeight } from 'expo-symbols';
 import { ComponentProps } from 'react';
-import { OpaqueColorValue, type StyleProp, type TextStyle } from 'react-native';
+import { type ColorValue, type StyleProp, type TextStyle } from 'react-native';
 
 type IconMapping = Record<SFSymbol, ComponentProps<typeof MaterialIcons>['name']>;
 type IconSymbolName = keyof typeof MAPPING;
@@ -75,13 +75,17 @@ export function IconSymbol({
 }: {
   name: IconSymbolName;
   size?: number;
-  color: string | OpaqueColorValue;
+  // RN 0.88부터 탭 아이콘 색(tabBarIcon의 color)이 ColorValue로 넘어온다
+  color: ColorValue;
   style?: StyleProp<TextStyle>;
   weight?: SymbolWeight;
 }) {
+  // RN의 ColorValue에는 null과 숫자(미리 변환된 색)도 들어올 수 있지만, 벡터 아이콘은 문자열·플랫폼 색만 받는다.
+  // 탭 바는 늘 '#RRGGBB' 문자열을 넘기므로, 그 밖의 값은 아이콘 기본색(undefined)으로 처리한다.
+  const iconColor = color === null || typeof color === 'number' ? undefined : color;
   const outline = OUTLINE_MAPPING[name];
   if (outline) {
-    return <MaterialCommunityIcons color={color} size={size} name={outline} style={style} />;
+    return <MaterialCommunityIcons color={iconColor} size={size} name={outline} style={style} />;
   }
-  return <MaterialIcons color={color} size={size} name={MAPPING[name]} style={style} />;
+  return <MaterialIcons color={iconColor} size={size} name={MAPPING[name]} style={style} />;
 }

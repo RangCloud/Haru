@@ -1,5 +1,5 @@
 import { DarkTheme, DefaultTheme, ThemeProvider } from "expo-router/react-navigation";
-import { type ErrorBoundaryProps, router, Stack, useSegments } from "expo-router";
+import { type ErrorBoundaryProps, Stack, useRouter, useSegments } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
@@ -110,6 +110,9 @@ export default function RootLayout() {
   const { loadMode } = useThemeStore();
   const { startTab, isLoaded: settingsLoaded, loadSettings } = useSettingsStore();
   const segments = useSegments();
+  // SDK 58: 모듈 단위 router는 라우터가 처음 그려지기 전에 부르면 예외를 던진다.
+  // 앱 시작 직후 효과에서 화면을 옮기므로, 컴포넌트 안에서 받은 useRouter()를 쓴다.
+  const router = useRouter();
 
   // 앱 최초 실행 시 세션 + 테마 + 시작 화면 설정 복원
   useEffect(() => {
@@ -135,7 +138,7 @@ export default function RootLayout() {
     }
     startTabApplied = true;
     if (startTab !== "index") router.replace(`/(tabs)/${startTab}`);
-  }, [isLoaded, settingsLoaded, user, segments, startTab]);
+  }, [isLoaded, settingsLoaded, user, segments, startTab, router]);
 
   // 세션 로드 완료 후 로그인 여부에 따라 라우트 전환
   useEffect(() => {
@@ -153,7 +156,7 @@ export default function RootLayout() {
       // 로그인됐는데 로그인 화면에 있으면 탭으로
       router.replace("/(tabs)");
     }
-  }, [user, isLoaded, segments]);
+  }, [user, isLoaded, segments, router]);
 
   return (
     <ThemeProvider value={colorScheme === "dark" ? DarkTheme : DefaultTheme}>
