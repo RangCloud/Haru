@@ -21,8 +21,10 @@ frontend/expo-env.d.ts
 !**/.env.local.example
 
 # ── Expo / EAS 네이티브 파일 ──────────────────────────────────
-# bare workflow 전환 후 android/, ios/ 는 커밋 대상.
-# 빌드 산출물·개인 설정만 제외.
+# 2026-12 SDK 58 업그레이드부터 CNG 방식: android/, ios/ 는 prebuild가 매번 새로 만들므로 커밋하지 않는다.
+# 직접 고쳐야 하는 네이티브 내용은 plugins/withHaruAndroid.js · plugins/withHaruWidget.js 에 둔다.
+frontend/android/
+frontend/ios/
 frontend/android/build/
 frontend/android/app/build/
 frontend/android/.gradle/

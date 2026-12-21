@@ -90,6 +90,14 @@ function addWidgetTargetToProject(xcodeProject, platformProjectRoot, mainTargetN
     fs.mkdirSync(widgetDir, { recursive: true });
   }
 
+  // Swift 소스는 plugins/ios-widget/에 보관하고 여기서 ios/HaruWidget/로 복사한다.
+  // 왜: Expo SDK 57부터 prebuild가 ios/ 폴더를 지우고 새로 만들기 때문에,
+  //     ios/ 안에 직접 두면 빌드할 때마다 소스가 사라진다.
+  const sourceDir = path.join(__dirname, 'ios-widget');
+  SWIFT_FILES.forEach((file) => {
+    fs.copyFileSync(path.join(sourceDir, file), path.join(widgetDir, file));
+  });
+
   const infoPlistPath = path.join(widgetDir, 'Info.plist');
   if (!fs.existsSync(infoPlistPath)) {
     fs.writeFileSync(infoPlistPath, WIDGET_INFO_PLIST, 'utf8');

@@ -42,9 +42,9 @@ eas.json
 app-example
 
 # prebuild 전: 생성된 native 폴더 제외
-# bare workflow 전환 후 아래 주석 처리됨 (커밋 대상에 포함)
-# /ios
-# /android
+# 2026-12 SDK 58 업그레이드부터 다시 제외 (CNG — 네이티브 수정은 plugins/에 둔다)
+/ios
+/android
 
 # 빌드 산출물만 제외
 /android/build/
