@@ -2,11 +2,13 @@
 
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
-import { SymbolWeight, SymbolViewProps } from 'expo-symbols';
+// SDK 55부터 SymbolViewProps['name']이 '기호 이름 | 플랫폼별 이름 객체'로 넓어져 키 타입으로 쓸 수 없다.
+// 그래서 순수 SF Symbols 이름 타입(SFSymbol)을 키로 쓴다.
+import { type SFSymbol, SymbolWeight } from 'expo-symbols';
 import { ComponentProps } from 'react';
 import { OpaqueColorValue, type StyleProp, type TextStyle } from 'react-native';
 
-type IconMapping = Record<SymbolViewProps['name'], ComponentProps<typeof MaterialIcons>['name']>;
+type IconMapping = Record<SFSymbol, ComponentProps<typeof MaterialIcons>['name']>;
 type IconSymbolName = keyof typeof MAPPING;
 
 /**
@@ -50,7 +52,7 @@ const MAPPING = {
  * MaterialCommunityIcons에서 가져온다(새 라이브러리 추가 아님). iOS는 SF Symbols 이름 그대로 선 아이콘이 나온다.
  */
 const OUTLINE_MAPPING: Partial<
-  Record<SymbolViewProps['name'], ComponentProps<typeof MaterialCommunityIcons>['name']>
+  Record<SFSymbol, ComponentProps<typeof MaterialCommunityIcons>['name']>
 > = {
   house: 'home-outline',
   calendar: 'calendar-blank-outline',
